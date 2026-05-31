@@ -131,12 +131,13 @@ const SearchResult = () => {
         }
         const normalizePoint = (point) => {
           if (!point) return "";
-          if (typeof point === "string") return point;
+          if (typeof point === "string") return point.trim();
           if (typeof point === "object") {
-            if (point.name && point.time) return `${point.name} - ${point.time}`;
-            if (point.name) return point.name;
+            const name = point.name || point.location || point.place || "";
+            const time = point.time || point.arrivalTime || "";
+            if (name && time) return `${name} - ${time}`;
+            if (name) return name;
             if (point.address) return point.address;
-            return JSON.stringify(point);
           }
           return String(point);
         };
@@ -494,21 +495,21 @@ const SearchResult = () => {
                     <div>
                       <h4 className="text-sm font-bold text-gray-700 mb-3">Boarding Points</h4>
                       <div className="space-y-2">
-                        {bus.boarding.map((b, i) => (
+                        {bus.boarding?.length > 0 ? bus.boarding.map((b, i) => (
                           <div key={i} className="flex items-center gap-2 text-sm text-gray-600">
                             <div className="w-2 h-2 rounded-full bg-green-500 shrink-0" />{b}
                           </div>
-                        ))}
+                        )) : <p className="text-xs text-gray-400">Not specified</p>}
                       </div>
                     </div>
                     <div>
                       <h4 className="text-sm font-bold text-gray-700 mb-3">Dropping Points</h4>
                       <div className="space-y-2">
-                        {bus.dropping.map((d, i) => (
+                        {bus.dropping?.length > 0 ? bus.dropping.map((d, i) => (
                           <div key={i} className="flex items-center gap-2 text-sm text-gray-600">
                             <div className="w-2 h-2 rounded-full bg-red-400 shrink-0" />{d}
                           </div>
-                        ))}
+                        )) : <p className="text-xs text-gray-400">Not specified</p>}
                       </div>
                     </div>
                   </div>

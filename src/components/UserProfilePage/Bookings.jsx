@@ -26,24 +26,28 @@ export default function Bookings() {
   const [cancelling, setCancelling] = useState(false);
   const token = localStorage.getItem("token");
 
-  useEffect(() => {
+  useEffect(() => { fetchBookings(); }, []);
+
+  const fetchBookings = () => {
+    setLoading(true);
     axios
       .get(`${API}/api/bookings/user/bookings`, { headers: { Authorization: `Bearer ${token}` } })
       .then((res) => setBookings(res.data.data.filter((b) => b.bookingStatus === "confirmed")))
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, []);
+  };
 
   const confirmCancel = async () => {
     setCancelling(true);
+    const idToCancel = cancelId;
+    // Optimistically remove card immediately
+    setBookings((prev) => prev.filter((b) => b.bookingId !== idToCancel));
+    setCancelId(null);
+    setCancelling(false);
     try {
-      await axios.put(`${API}/api/bookings/cancel/${cancelId}`, {}, { headers: { Authorization: `Bearer ${token}` } });
-      setBookings((prev) => prev.filter((b) => b.bookingId !== cancelId));
-      setCancelId(null);
+      await axios.put(`${API}/api/bookings/cancel/${idToCancel}`, {}, { headers: { Authorization: `Bearer ${token}` } });
     } catch {
-      alert("Failed to cancel. Please try again.");
-    } finally {
-      setCancelling(false);
+      fetchBookings();
     }
   };
 
@@ -53,11 +57,16 @@ export default function Bookings() {
 
         {/* Page header */}
         <div className="mb-8">
-         
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">My Bookings</h1>
               <p className="text-sm text-gray-400 mt-0.5">Your confirmed upcoming trips</p>
+              <button
+                onClick={() => navigate("/dashboard")}
+                className="text-sm font-bold text-orange-500 hover:text-orange-600 transition-colors mt-2 block"
+              >
+                ← Back to Dashboard
+              </button>
             </div>
             {!loading && bookings.length > 0 && (
               <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 border border-emerald-100 px-3 py-1.5 rounded-full">
@@ -98,7 +107,9 @@ shadow-[0_15px_40px_rgba(0,0,0,0.25)]
 hover:shadow-[0_25px_60px_rgba(0,0,0,0.35)] 
 transition-all duration-300"              >
                 {/* Orange top strip */}
-                <div className="h-0.5 bg-gradient-to-r from-orange-400 to-red-400" />
+                <div 
+                
+                className="h-0.5 bg-gradient-to-r from-orange-400 to-red-400" />
 
                 <div className="p-6">
                   {/* Top row — route + status */}
@@ -203,14 +214,7 @@ transition-all duration-300"              >
           </div>
         </div>
       )} 
-      <div className="mb-8 ml-70 mt-10">
-      <button
-            onClick={() => navigate("/dashboard")}
-            className="text-sm text-gray-400 hover:text-orange-500 transition-colors mb-4 block"
-          >
-            ← Back to Dashboard
-          </button>
-    </div>
+
     </div>
   );
 }

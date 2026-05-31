@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import axios from 'axios';
+import contactImg from '../../assets/contact-img.png';
 import { Mail, Phone, MapPin, Send, Facebook, Twitter, Instagram, Linkedin } from 'lucide-react';
 import API from '../../config/api';
 
 const Hero = () => {
-    const [formData, setFormData] = useState({ name: '', email: '', phone: '', subject: '', message: '' });
+    const [formData, setFormData] = useState({ name: '', email: '', phone: '', subject: '', message: '', rating: 5 });
     const [submitted, setSubmitted] = useState(false);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
+    const [hoveredStar, setHoveredStar] = useState(0);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -21,10 +23,10 @@ const Hero = () => {
         try {
             await axios.post(`${API}/api/contact`, formData);
             setSubmitted(true);
-            setFormData({ name: '', email: '', phone: '', subject: '', message: '' });
+            setFormData({ name: '', email: '', phone: '', subject: '', message: '', rating: 5 });
             setTimeout(() => setSubmitted(false), 4000);
         } catch {
-            setError('Failed to send message. Please try again.');
+            setError('Failed to send feedback. Please try again.');
         } finally {
             setLoading(false);
         }
@@ -60,47 +62,18 @@ const Hero = () => {
 
     return (
         <div className="w-full bg-gray-50">
-            {/* HERO SECTION */}
-            <section className="relative w-full min-h-[500px] md:min-h-[600px] flex items-center overflow-hidden">
+    {/* HERO SECTION */}
+    <section className="relative w-full min-h-[200px] md:min-h-[250px] flex items-center overflow-hidden">
+        <img
+            src={contactImg}
+            alt="Contact Us Background"
+            className="w-200 h-130 object-cover object-center mx-auto"
+        />
+    </section>
 
-                <div className="absolute inset-0 z-0">
-                    <img
-                        src="https://images.unsplash.com/photo-1552664730-d307ca884978?w=1200&h=600&fit=crop"
-                        alt="Contact Us Background"
-                        className="w-full h-full object-cover object-center"
-                    />
-                 
-                    <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"></div>
-                </div>
-
-                {/* CONTENT AREA */}
-                <div className="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center text-white">
-
-         
-
-                    {/* Heading */}
-                    <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter leading-tight mb-6">
-                        Contact <span className="text-orange-500">Us</span>
-                    </h1>
-
-                    {/* Description */}
-                    <p className="text-base sm:text-lg md:text-xl text-slate-200 max-w-2xl mx-auto leading-relaxed font-medium mb-8">
-                        Have questions about your journey? Our team is here to help 24/7.
-                        We'd love to hear from you!
-                    </p>
-
-                    {/* CTA Button */}
-                    <a href="#contact-form" className="inline-block">
-                        <button className="bg-orange-500 text-white px-8 sm:px-10 py-3 sm:py-4 rounded-full font-bold hover:bg-orange-600 transition-all duration-300 shadow-lg active:scale-95 transform hover:scale-105">
-                            Send a Message
-                        </button>
-                    </a>
-
-                </div>
-            </section>
 
             {/* CONTACT INFORMATION & FORM SECTION */}
-            <section className="py-16 md:py-24 px-4 sm:px-6 lg:px-8">
+            <section className="py-16 md:py-2 px-4 sm:px-6 lg:px-8">
                 <div className="max-w-6xl mx-auto">
 
                     {/* Main Content Grid */}
@@ -165,15 +138,15 @@ const Hero = () => {
                         <div className="lg:col-span-2">
                             <div className="bg-white rounded-2xl p-8 md:p-10 shadow-lg" id="contact-form">
                                 <h3 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">
-                                    Send a Message
+                                    Send a Feedback
                                 </h3>
                                 <p className="text-gray-600 text-sm mb-8">
-                                    Fill out the form below and we'll get back to you as soon as possible.
+                                    Share your experience and help us improve our service.
                                 </p>
 
                                 {submitted && (
                                     <div className="mb-6 p-4 bg-green-100 border border-green-400 text-green-700 rounded-lg text-sm md:text-base">
-                                        ✓ Thank you! Your message has been sent successfully.
+                                        ✓ Thank you for your feedback! It will appear on our homepage.
                                     </div>
                                 )}
                                 {error && (
@@ -211,6 +184,26 @@ const Hero = () => {
                                             className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-orange-500 transition-colors text-gray-700 placeholder-gray-400" required />
                                     </div>
 
+                                    {/* Rating */}
+                                    <div>
+                                        <label className="block text-gray-700 font-semibold mb-2 text-sm md:text-base">Rate Your Experience</label>
+                                        <div className="flex gap-2">
+                                            {[1,2,3,4,5].map(star => (
+                                                <button
+                                                    key={star}
+                                                    type="button"
+                                                    onMouseEnter={() => setHoveredStar(star)}
+                                                    onMouseLeave={() => setHoveredStar(0)}
+                                                    onClick={() => setFormData(prev => ({ ...prev, rating: star }))}
+                                                    className="text-3xl transition-transform hover:scale-110"
+                                                >
+                                                    <span style={{ color: star <= (hoveredStar || formData.rating) ? '#f97316' : '#e2e8f0' }}>★</span>
+                                                </button>
+                                            ))}
+                                            <span className="ml-2 text-sm text-gray-500 self-center">{formData.rating}/5</span>
+                                        </div>
+                                    </div>
+
                                     {/* Message */}
                                     <div>
                                         <label htmlFor="message" className="block text-gray-700 font-semibold mb-2 text-sm md:text-base">Message</label>
@@ -226,7 +219,7 @@ const Hero = () => {
                                     <button type="submit" disabled={loading}
                                         className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white font-bold py-3 md:py-4 rounded-full transition-all duration-300 shadow-lg active:scale-95 transform hover:scale-105 flex items-center justify-center gap-2 text-base md:text-lg">
                                         <Send className="w-5 h-5" />
-                                        {loading ? 'Sending...' : 'Send Message'}
+                                        {loading ? 'Sending...' : 'Send Feedback'}
                                     </button>
                                 </form>
                             </div>
@@ -235,26 +228,7 @@ const Hero = () => {
                     </div>
 
                    
-                    <div className="  overflow-hidden shadow-lg h-90 md:h-100">
-                        <iframe
-                            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2483.9157937335396!2d-0.11977592346817378!3d51.50310070000001!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x487603515fae71fd%3A0x6e5049c0d42f0f4e!2sLondon%20Eye!5e0!3m2!1sen!2suk!4v1234567890"
-                            width="100%"
-                            height="100%"
-                            style={{ border: 0 }}
-                            allowFullScreen=""
-                            loading="lazy"
-                            referrerPolicy="no-referrer-when-downgrade"
-                            title="Company Location Map"
-                        ></iframe>
-
-
-                    </div>
-                    <a
-                        href="https://maps.google.com/?q=Pimple+Gurav,Pune,India"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className='inline-block p-2 m-4 bg-white hover:bg-orange-400 hover:text-white rounded-md font-semibold cursor-pointer transition-colors duration-200'
-                    >See Location</a>
+                   
 
                 </div>
             </section>

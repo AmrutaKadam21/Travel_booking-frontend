@@ -37,48 +37,34 @@ export default function Tickets() {
       .finally(() => setLoading(false));
   }, []);
 
-  // Map API booking data → shape expected by existing downloadTicket function
   const handleDownload = (t) => {
     const passenger = t.passengers?.[0] || {};
-    const perSeat = t.selectedSeats?.length
-      ? Math.round(t.totalAmount / t.selectedSeats.length)
-      : t.totalAmount;
-
-    const busData = {
-      busName: t.busName || "N/A",
-      busNumber: t.busNumber || "N/A",
-      busType: t.busType || "N/A",
-      from: t.from,
-      to: t.to,
-      date: fmt(t.travelDate),
-      departureTime: t.departureTime || "N/A",
-      arrivalTime: t.arrivalTime || "N/A",
-      price: perSeat,
-    };
-
-    // downloadTicket expects: selectedSeats = array of seat ids (numbers)
-    // and seats = array of { id, seatNumber } to look up by id
-    const seats = t.selectedSeats?.map((s, i) => ({
-      id: Number(s.seatId ?? i + 1),
-      seatNumber: s.seatNumber,
-    })) || [];
-
-    const selectedSeats = seats.map((s) => s.id);
-
-    const passengerForm = {
-      name: passenger.name || "",
-      email: passenger.email || "",
-      phone: passenger.phone || "",
-      age: passenger.age || "",
-      gender: passenger.gender || "N/A",
-    };
-
     downloadTicket({
       bookingId: t.bookingId,
-      busData,
-      selectedSeats,
-      seats,
-      passengerForm,
+      busData: {
+        busName: t.busName || "N/A",
+        busNumber: t.busNumber || "N/A",
+        busType: t.busType || "N/A",
+        from: t.from,
+        to: t.to,
+        date: fmt(t.travelDate),
+        departureTime: t.departureTime || "N/A",
+        arrivalTime: t.arrivalTime || "N/A",
+        price: t.selectedSeats?.length ? Math.round(t.totalAmount / t.selectedSeats.length) : t.totalAmount,
+      },
+      selectedSeats: t.selectedSeats?.map((s, i) => ({
+        id: i + 1,
+        seatNumber: s.seatNumber,
+        deckType: s.deckType || "single",
+        seatType: s.seatType || "seater",
+      })) || [],
+      passengerForm: {
+        name: passenger.name || "",
+        email: passenger.email || "",
+        phone: passenger.phone || "",
+        age: passenger.age || "",
+        gender: passenger.gender || "N/A",
+      },
       paymentMethod: t.paymentMethod || "N/A",
       totalPrice: t.totalAmount,
     });
@@ -92,7 +78,7 @@ export default function Tickets() {
         <div className="mb-8">
           <button
             onClick={() => navigate("/dashboard")}
-            className="text-sm text-gray-400 hover:text-orange-500 transition-colors mb-4 block"
+            className="text-sm font-bold text-orange-500 hover:text-orange-600 transition-colors mb-4 block"
           >
             ← Back to Dashboard
           </button>

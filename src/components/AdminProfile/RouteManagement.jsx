@@ -14,6 +14,8 @@ export default function RouteManagement() {
     to: "",
     departureTime: "",
     arrivalTime: "",
+    boardingPoints: "",
+    droppingPoints: "",
   });
 
   // 🔍 SEARCH BUS

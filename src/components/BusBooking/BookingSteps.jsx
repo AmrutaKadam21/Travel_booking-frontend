@@ -14,6 +14,7 @@ const BerthSeat = ({ seat, price, onClick, userGender, allSeats, busType, onBloc
   const isBooked = s.status === "booked";
   const isSelected = s.status === "selected";
   const gender = seat.bookedByGender;
+  const [showMsg, setShowMsg] = React.useState(false);
 
   const handleClick = () => {
     if (isBooked) return;
@@ -22,36 +23,57 @@ const BerthSeat = ({ seat, price, onClick, userGender, allSeats, busType, onBloc
   };
 
   return (
-    <div className="flex flex-col items-center gap-1">
+    <div className="relative flex flex-col items-center gap-1"
+      onMouseEnter={() => setShowMsg(true)}
+      onMouseLeave={() => setShowMsg(false)}
+    >
+      {/* Hover tooltip */}
+      {showMsg && s.message && (
+        <div className={`absolute bottom-full mb-2 left-1/2 -translate-x-1/2 z-50 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shadow-lg ${
+          s.blocked ? "bg-red-500 text-white" : "bg-green-500 text-white"
+        }`}>
+          {s.message}
+          <div className={`absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent ${
+            s.blocked ? "border-t-red-500" : "border-t-green-500"
+          }`} />
+        </div>
+      )}
+
       <button
         onClick={handleClick}
         className={`flex flex-col items-center justify-between w-16 h-20 rounded-xl border-2 transition-all duration-150 overflow-hidden ${
-          isBooked   ? "bg-gray-100 border-gray-300 cursor-not-allowed" :
-          s.blocked  ? "bg-red-50 border-red-300 cursor-not-allowed" :
-          isSelected ? "bg-white border-green-500 shadow-md" :
+          isBooked   ? (gender === "female" ? "bg-pink-50 border-pink-400 cursor-not-allowed" : gender === "male" ? "bg-blue-50 border-blue-400 cursor-not-allowed" : "bg-gray-100 border-gray-300 cursor-not-allowed") :
+          s.blocked  ? "bg-red-50 border-red-400 cursor-not-allowed" :
+          isSelected ? "bg-green-50 border-green-500 shadow-md" :
                        "bg-white border-green-400 hover:border-green-600 hover:shadow"
         }`}
       >
-        <div className="flex-1 flex flex-col items-center justify-center w-full gap-0.5">
-          {isSelected && <div className="w-3 h-3 rounded-full bg-green-500" />}
-          {s.blocked && <span className="text-red-400 text-sm">🚫</span>}
+        <div className="flex-1 flex flex-col items-center justify-center w-full gap-0.5 pt-1">
+          {isBooked && (
+            <span className="text-xl leading-none">
+              {gender === "female" ? "👩" : gender === "male" ? "👨" : "👤"}
+            </span>
+          )}
+          {!isBooked && isSelected && <div className="w-3 h-3 rounded-full bg-green-500" />}
+          {!isBooked && s.blocked && <span className="text-red-400 text-base">🚫</span>}
           <span className={`text-xs font-bold ${
-            isBooked ? "text-gray-500" : s.blocked ? "text-red-400" : isSelected ? "text-green-700" : "text-gray-700"
+            isBooked ? (gender === "female" ? "text-pink-600" : gender === "male" ? "text-blue-600" : "text-gray-500") :
+            s.blocked ? "text-red-400" : isSelected ? "text-green-700" : "text-gray-700"
           }`}>{seat.seatNumber}</span>
         </div>
-        {/* Bottom bar — pink for female, blue for male, red for blocked */}
+        {/* Bottom bar */}
         <div className={`w-full py-1 text-center ${
-          isBooked   ? (gender === "female" ? "bg-pink-500" : gender === "male" ? "bg-blue-500" : "bg-gray-300") :
+          isBooked   ? (gender === "female" ? "bg-pink-400" : gender === "male" ? "bg-blue-400" : "bg-gray-300") :
           s.blocked  ? "bg-red-300" :
           isSelected ? "bg-green-500" : "bg-green-100"
         }`}>
           {isBooked ? (
-            <span className="text-base leading-none">
-              {gender === "female" ? "👩" : gender === "male" ? "👨" : "👤"}
-            </span>
+            <span className={`text-xs font-bold ${
+              gender === "female" ? "text-white" : gender === "male" ? "text-white" : "text-gray-600"
+            }`}>{gender === "female" ? "F" : gender === "male" ? "M" : "—"}</span>
           ) : (
             <span className={`text-xs font-semibold ${
-              s.blocked ? "text-white" : isSelected ? "text-white" : "text-green-700"
+              s.blocked ? "text-red-700" : isSelected ? "text-white" : "text-green-700"
             }`}>{s.blocked ? "N/A" : `₹${price}`}</span>
           )}
         </div>
@@ -167,7 +189,7 @@ const BookingSteps = ({
                 For sleeper buses, we ensure gender-appropriate seating. Select your gender to see available seats.
               </p>
               <div className="flex gap-3">
-                {[{ val: "male", icon: "👨" }, { val: "female", icon: "👩" }, { val: "other", icon: "🧑" }].map(({ val, icon }) => (
+                {[{ val: "male", icon: "👨" }, { val: "female", icon: "👩" }].map(({ val, icon }) => (
                   <button
                     key={val}
                     onClick={() => handlePassengerChange({ target: { name: "gender", value: val } })}
@@ -187,22 +209,21 @@ const BookingSteps = ({
           {/* Legend */}
           <div className="flex flex-wrap gap-4 mb-6 p-4 bg-gray-50 rounded-lg">
             {[
-              { border: "border-green-400 bg-white", label: "Available" },
-              { border: "border-green-500 bg-green-500", label: "Selected" },
-              { border: "border-gray-200 bg-gray-100", label: "Sold" },
-              { border: "border-red-200 bg-red-50", label: "Not Suitable" },
-            ].map(({ border, label }) => (
+              { cls: "border-green-400 bg-white", label: "Available" },
+              { cls: "border-green-500 bg-green-50", label: "Selected" },
+              { cls: "border-pink-400 bg-pink-50", label: "Female booked" },
+              { cls: "border-blue-400 bg-blue-50", label: "Male booked" },
+              { cls: "border-red-400 bg-red-50", label: "Not Suitable" },
+            ].map(({ cls, label }) => (
               <div key={label} className="flex items-center gap-2">
-                <div className={`w-6 h-8 rounded-lg border-2 ${border}`}></div>
-                <span className="text-sm">{label}</span>
+                <div className={`w-6 h-8 rounded-lg border-2 ${cls}`}></div>
+                <span className="text-xs text-gray-600">{label}</span>
               </div>
             ))}
             {hasDecks && (
-              <div className="flex items-center gap-2 ml-4">
-                <span className="text-lg">👩</span>
-                <span className="text-sm">Female</span>
-                <span className="text-lg ml-2">👨</span>
-                <span className="text-sm">Male</span>
+              <div className="flex items-center gap-3 ml-2 border-l pl-3">
+                <span className="text-base">👩</span><span className="text-xs">Female</span>
+                <span className="text-base">👨</span><span className="text-xs">Male</span>
               </div>
             )}
           </div>
@@ -343,7 +364,6 @@ const BookingSteps = ({
                   <option value="">Select gender</option>
                   <option value="male">Male</option>
                   <option value="female">Female</option>
-                  <option value="other">Other</option>
                 </select>
               </div>
             </div>
@@ -500,12 +520,15 @@ const BookingSteps = ({
       {/* ── Gender block popup ── */}
       {genderBlockMsg && (
         <div style={{position:"fixed",inset:0,zIndex:99999,display:"flex",alignItems:"center",justifyContent:"center",background:"rgba(0,0,0,0.55)",backdropFilter:"blur(3px)"}}>
-          <div style={{background:"#fff",borderRadius:"1.25rem",padding:"2rem",maxWidth:"360px",width:"90%",boxShadow:"0 20px 60px rgba(0,0,0,0.3)",textAlign:"center"}}>
-            <div style={{width:"64px",height:"64px",borderRadius:"50%",background:"#fee2e2",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 1rem",fontSize:"2rem"}}>
-              🚫
-            </div>
+          <div style={{background:"#fff",borderRadius:"1.25rem",padding:"2rem",maxWidth:"400px",width:"90%",boxShadow:"0 20px 60px rgba(0,0,0,0.3)",textAlign:"center"}}>
+            <div style={{width:"64px",height:"64px",borderRadius:"50%",background:"#fee2e2",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 1rem",fontSize:"2rem"}}>🚫</div>
             <h3 style={{fontSize:"1.1rem",fontWeight:700,color:"#1f2937",marginBottom:"0.5rem"}}>Seat Not Available</h3>
-            <p style={{fontSize:"0.875rem",color:"#6b7280",marginBottom:"1.5rem",lineHeight:1.6}}>{genderBlockMsg}</p>
+            <p style={{fontSize:"0.875rem",color:"#6b7280",marginBottom:"1rem",lineHeight:1.6}}>{genderBlockMsg}</p>
+            <div style={{background:"#fef3c7",border:"1px solid #f59e0b",borderRadius:"0.75rem",padding:"0.75rem",marginBottom:"1.5rem",fontSize:"0.8rem",color:"#92400e",textAlign:"left"}}>
+              <strong>Seating Policy:</strong><br/>
+              👩 Female passengers can only sit next to female passengers<br/>
+              👨 Male passengers can only sit next to male passengers
+            </div>
             <button onClick={() => setGenderBlockMsg("")} style={{background:"#d84e55",color:"#fff",border:"none",borderRadius:"0.75rem",padding:"0.65rem 2rem",fontWeight:700,fontSize:"0.95rem",cursor:"pointer",width:"100%"}}>
               OK, Got it
             </button>
@@ -515,38 +538,81 @@ const BookingSteps = ({
 
       {/* ── STEP 4: Confirmation ── */}
       {bookingStep === 4 && bookingComplete && (
-        <div className="bg-white rounded-2xl shadow-lg p-6 text-center">
-          <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <FaCheckCircle className="text-5xl text-green-500" />
-          </div>
-          <h2 className="text-2xl font-bold text-gray-800 mb-2">Booking Confirmed!</h2>
-          <p className="text-gray-500 mb-4">Your bus tickets have been booked successfully</p>
+        <div className="bg-white rounded-2xl shadow-lg p-8 text-center">
 
-          <div className="bg-gray-50 rounded-lg p-6 mb-6 text-left">
-            <p className="text-sm text-gray-500 mb-2">Booking ID: <span className="font-bold text-gray-800">{bookingId}</span></p>
-            <div className="border-t border-gray-200 my-3"></div>
-            <div className="space-y-2">
-              <p className="text-sm"><strong>Bus:</strong> {busData.busName}</p>
-              <p className="text-sm"><strong>Bus Number:</strong> {busData.busNumber || "N/A"}</p>
-              <p className="text-sm"><strong>Route:</strong> {busData.from} → {busData.to}</p>
-              <p className="text-sm"><strong>Date:</strong> {busData.date}</p>
-              <p className="text-sm"><strong>Departure:</strong> {busData.departureTime}</p>
-              <p className="text-sm"><strong>Arrival:</strong> {busData.arrivalTime}</p>
-              <p className="text-sm"><strong>Seats:</strong> {selectedSeats.map(s => s.seatNumber + (s.deckType && s.deckType !== 'single' ? ` (${s.deckType})` : '')).join(", ")}</p>
-              <p className="text-sm"><strong>Passenger:</strong> {passengerForm.name}</p>
-              <p className="text-sm"><strong>Email:</strong> {passengerForm.email}</p>
-              <p className="text-sm"><strong>Phone:</strong> {passengerForm.phone}</p>
-              <p className="text-sm"><strong>Total Paid:</strong> ₹{totalPrice}</p>
-              <p className="text-sm"><strong>Payment Method:</strong> {paymentMethod.toUpperCase()}</p>
+          {/* Success animation */}
+          <div className="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6" style={{boxShadow:"0 0 0 12px rgba(34,197,94,0.1)"}}>
+            <FaCheckCircle className="text-6xl text-green-500" />
+          </div>
+
+          {/* Personalized message */}
+          <h2 className="text-3xl font-extrabold text-gray-800 mb-2">
+            🎉 Booking Confirmed!
+          </h2>
+          <p className="text-lg text-gray-600 mb-1">
+            Hey <span className="font-bold text-[#d84e55]">{passengerForm.name}</span>, your trip is all set!
+          </p>
+          <p className="text-sm text-gray-400 mb-6">
+            A confirmation ticket has been sent to <span className="font-semibold text-gray-600">{passengerForm.email}</span>
+          </p>
+
+          {/* Booking ID badge */}
+          <div className="inline-flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-full px-5 py-2 mb-8">
+            <span className="text-xs text-gray-400 font-semibold uppercase tracking-wider">Booking ID</span>
+            <span className="text-sm font-bold text-gray-800">{bookingId}</span>
+          </div>
+
+          {/* Trip summary strip */}
+          <div className="bg-gradient-to-r from-orange-50 to-red-50 border border-orange-100 rounded-2xl p-5 mb-8 text-left">
+            <div className="flex items-center justify-between flex-wrap gap-4">
+              <div className="text-center">
+                <p className="text-xs text-gray-400 mb-1">From</p>
+                <p className="text-lg font-extrabold text-gray-800">{busData.from}</p>
+                <p className="text-xs text-[#d84e55] font-semibold">{busData.departureTime}</p>
+              </div>
+              <div className="text-2xl text-[#d84e55] font-bold">→</div>
+              <div className="text-center">
+                <p className="text-xs text-gray-400 mb-1">To</p>
+                <p className="text-lg font-extrabold text-gray-800">{busData.to}</p>
+                <p className="text-xs text-[#d84e55] font-semibold">{busData.arrivalTime}</p>
+              </div>
+              <div className="hidden sm:block w-px h-10 bg-orange-200" />
+              <div className="text-center">
+                <p className="text-xs text-gray-400 mb-1">Date</p>
+                <p className="text-sm font-bold text-gray-800">{busData.date}</p>
+              </div>
+              <div className="hidden sm:block w-px h-10 bg-orange-200" />
+              <div className="text-center">
+                <p className="text-xs text-gray-400 mb-1">Seats</p>
+                <p className="text-sm font-bold text-gray-800">{selectedSeats.map(s => s.seatNumber).join(", ")}</p>
+              </div>
+              <div className="hidden sm:block w-px h-10 bg-orange-200" />
+              <div className="text-center">
+                <p className="text-xs text-gray-400 mb-1">Total Paid</p>
+                <p className="text-lg font-extrabold text-[#d84e55]">₹{totalPrice}</p>
+              </div>
             </div>
           </div>
 
-          <div className="flex gap-4">
-            <button onClick={() => navigate("/")} className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 py-3 rounded-lg font-bold transition">Home</button>
-            <button onClick={downloadTicket} className="flex-1 bg-[#d84e55] hover:bg-red-600 text-white py-3 rounded-lg font-bold transition flex items-center justify-center gap-2">
+          {/* Action buttons */}
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <button
+              onClick={() => navigate("/")}
+              className="px-8 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold transition"
+            >
+              🏠 Back to Home
+            </button>
+            <button
+              onClick={() => navigate("/tickets")}
+              className="px-8 py-3 rounded-xl bg-[#d84e55] hover:bg-red-600 text-white font-bold transition shadow-lg flex items-center justify-center gap-2"
+            >
               <FaDownload /> Download Ticket
             </button>
           </div>
+
+          <p className="text-xs text-gray-400 mt-6">
+            📧 Ticket also sent to your email • 🖨️ Print from the ticket page
+          </p>
         </div>
       )}
     </>

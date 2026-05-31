@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
 import { MapContainer, TileLayer, Marker } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import API from "../../config/api";
 
 export default function LiveTracking() {
+  const navigate = useNavigate();
   const [busId, setBusId] = useState("");
   const [trackId, setTrackId] = useState(null);
   const [position, setPosition] = useState([18.5204, 73.8567]); // Pune default
@@ -33,10 +35,20 @@ export default function LiveTracking() {
 
   return (
     <div className="p-6 space-y-6">
+      {/* Back button */}
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">Live Bus Tracking</h1>
+        <p className="text-sm text-gray-400 mt-0.5">Track your bus in real-time</p>
+        <button
+          onClick={() => navigate("/dashboard")}
+          className="text-sm font-bold text-orange-500 hover:text-orange-600 transition-colors mt-2 block"
+        >
+          ← Back to Dashboard
+        </button>
+      </div>
 
       {/* INPUT SECTION */}
       <div className="bg-white p-6 rounded-2xl shadow-md">
-        <h2 className="text-xl font-semibold mb-4">Live Bus Tracking 🚍</h2>
 
         <div className="flex gap-3">
           <input

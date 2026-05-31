@@ -38,11 +38,16 @@ export default function Cancellations() {
 
         {/* Page header */}
         <div className="mb-8">
-         
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">Cancelled Bookings</h1>
               <p className="text-sm text-gray-400 mt-0.5">Your cancelled trips and refund status</p>
+              <button
+                onClick={() => navigate("/dashboard")}
+                className="text-sm font-bold text-orange-500 hover:text-orange-600 transition-colors mt-2 block"
+              >
+                ← Back to Dashboard
+              </button>
             </div>
             {!loading && data.length > 0 && (
               <span className="text-xs font-semibold text-red-500 bg-red-50 border border-red-100 px-3 py-1.5 rounded-full">
@@ -154,15 +159,7 @@ transition-all duration-300">
           </div>
               
         )}
-              <div className="mb-8 ml-8 mt-10">
 
-         <button
-            onClick={() => navigate("/dashboard")}
-            className="text-sm text-gray-400 hover:text-orange-500 transition-colors mb-4 block"
-          >
-            ← Back to Dashboard
-          </button>
-          </div>
       </div>
     </div>
   );

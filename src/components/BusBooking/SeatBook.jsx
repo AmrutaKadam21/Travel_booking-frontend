@@ -8,6 +8,7 @@ import API from "../../config/api";
 import BookingSteps from "./BookingSteps";
 import BookingSummary from "./BookingSummary";
 import downloadTicket from "./DownloadTicket";
+import { getSeatStatusWithGender, checkGenderViolation } from "../../utils/genderSeatUtils";
 
 const SeatBook = () => {
   const navigate = useNavigate();
@@ -130,49 +131,13 @@ const SeatBook = () => {
 
   const handlePassengerChange = (e) => setPassengerForm({ ...passengerForm, [e.target.name]: e.target.value });
 
-  const findAdjacentSleeperSeat = (seat) => {
-    if (!seat || !seats?.length) return null;
-    const deckSeats = seats.filter((s) => s.deckType === seat.deckType);
-    const index = deckSeats.findIndex((s) => s.seatNumber === seat.seatNumber);
-    if (index === -1) return null;
-
-    const rowSize = 3;
-    const rowIndex = Math.floor(index / rowSize);
-    const row = deckSeats.slice(rowIndex * rowSize, rowIndex * rowSize + rowSize);
-    if (row.length < 3) return null;
-
-    const position = index % rowSize;
-    if (position === 1) return row[2];
-    if (position === 2) return row[1];
-    return null;
-  };
-
-  // Check if any selected seat violates gender rule (male near female)
-  const checkGenderViolation = (seatList, gender) => {
-    if (!hasDecks) return null;
-    for (const seat of seatList) {
-      const pairSeat = findAdjacentSleeperSeat(seat);
-      if (pairSeat?.status === "booked" && pairSeat?.bookedByGender === "female" && gender === "male") {
-        return `Seat ${seat.seatNumber} is adjacent to a female passenger's berth. Male passengers cannot book seats next to female passengers.`;
-      }
-      if (pairSeat?.status === "booked" && pairSeat?.bookedByGender === "male" && gender === "female") {
-        return `Seat ${seat.seatNumber} is adjacent to a male passenger's berth. Female passengers cannot book seats next to male passengers.`;
-      }
-    }
-    return null;
-  };
-
   const handleSeatClick = (seat) => {
     if (seat.status === "booked") return;
-    // Strict gender check — block click entirely if violation
+    // Use util to check gender compatibility
     if (hasDecks && passengerForm.gender) {
-      const pairSeat = findAdjacentSleeperSeat(seat);
-      if (pairSeat?.status === "booked" && pairSeat?.bookedByGender === "female" && passengerForm.gender === "male") {
-        setGenderViolation(`🚫 Seat ${seat.seatNumber} is reserved for female passengers only.\nThe adjacent berth is already booked by a female passenger.\nMale passengers cannot book this seat.`);
-        return;
-      }
-      if (pairSeat?.status === "booked" && pairSeat?.bookedByGender === "male" && passengerForm.gender === "female") {
-        setGenderViolation(`🚫 Seat ${seat.seatNumber} cannot be booked.\nThe adjacent berth is occupied by a male passenger.`);
+      const result = getSeatStatusWithGender(seat, passengerForm.gender, seats, busData.busType);
+      if (result.blocked) {
+        setGenderViolation(result.message);
         return;
       }
     }
@@ -191,7 +156,7 @@ const SeatBook = () => {
   const proceedToPassengerDetails = () => {
     if (selectedSeats.length === 0) { alert("Please select at least one seat"); return; }
     // Hard block: re-check gender violation before proceeding
-    const violation = checkGenderViolation(selectedSeats, passengerForm.gender);
+    const violation = checkGenderViolation(selectedSeats, seats, passengerForm.gender, busData.busType);
     if (violation) { setGenderViolation(violation); return; }
     setBookingStep(2);
   };
@@ -342,22 +307,19 @@ const SeatBook = () => {
         </div>
       </div>
 
-      {/* Gender violation popup — hard blocks male near female */}
+      {/* Gender violation popup */}
       {genderViolation && (
         <div style={{position:"fixed",inset:0,zIndex:99999,display:"flex",alignItems:"center",justifyContent:"center",background:"rgba(0,0,0,0.6)",backdropFilter:"blur(4px)"}}>
-          <div style={{background:"#fff",borderRadius:"1.25rem",padding:"2rem",maxWidth:"380px",width:"90%",boxShadow:"0 24px 60px rgba(0,0,0,0.3)",textAlign:"center"}}>
-            <div style={{width:"70px",height:"70px",borderRadius:"50%",background:"#fee2e2",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 1rem",fontSize:"2.2rem"}}>
-              🚫
+          <div style={{background:"#fff",borderRadius:"1.25rem",padding:"2rem",maxWidth:"400px",width:"90%",boxShadow:"0 24px 60px rgba(0,0,0,0.3)",textAlign:"center"}}>
+            <div style={{width:"70px",height:"70px",borderRadius:"50%",background:"#fee2e2",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 1rem",fontSize:"2.2rem"}}>🚫</div>
+            <h3 style={{fontSize:"1.15rem",fontWeight:800,color:"#1f2937",marginBottom:"0.75rem"}}>Seat Not Available</h3>
+            <p style={{fontSize:"0.9rem",color:"#6b7280",lineHeight:1.7,marginBottom:"1.25rem",whiteSpace:"pre-line"}}>{genderViolation}</p>
+            <div style={{background:"#fef3c7",border:"1px solid #f59e0b",borderRadius:"0.75rem",padding:"0.75rem",marginBottom:"1.5rem",fontSize:"0.8rem",color:"#92400e",textAlign:"left"}}>
+              <strong>Seating Policy:</strong><br/>
+              👩 Female passengers can only sit next to female passengers<br/>
+              👨 Male passengers can only sit next to male passengers
             </div>
-            <h3 style={{fontSize:"1.15rem",fontWeight:800,color:"#1f2937",marginBottom:"0.75rem"}}>Seat Not Allowed</h3>
-            <p style={{fontSize:"0.875rem",color:"#6b7280",lineHeight:1.7,marginBottom:"1.5rem",whiteSpace:"pre-line"}}>{genderViolation}</p>
-            <div style={{background:"#fef3c7",border:"1px solid #f59e0b",borderRadius:"0.75rem",padding:"0.75rem",marginBottom:"1.5rem",fontSize:"0.8rem",color:"#92400e"}}>
-              👩 Only female passengers can book seats adjacent to female berths
-            </div>
-            <button
-              onClick={() => setGenderViolation("")}
-              style={{background:"#d84e55",color:"#fff",border:"none",borderRadius:"0.75rem",padding:"0.75rem 2rem",fontWeight:700,fontSize:"1rem",cursor:"pointer",width:"100%"}}
-            >OK, Understood</button>
+            <button onClick={() => setGenderViolation("")} style={{background:"#d84e55",color:"#fff",border:"none",borderRadius:"0.75rem",padding:"0.75rem 2rem",fontWeight:700,fontSize:"1rem",cursor:"pointer",width:"100%"}}>OK, Understood</button>
           </div>
         </div>
       )}
